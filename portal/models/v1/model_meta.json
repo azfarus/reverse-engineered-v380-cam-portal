@@ -1,0 +1,10 @@
+{
+  "model": "yolo11n",
+  "imgsz": 640,
+  "frame_width": 960,
+  "frame_height": 540,
+  "classes": ["cat", "human"],
+  "thresholds": {"cat": 0.25, "human": 0.25},
+  "confirm": {"cat": 0.45, "human": 0.50},
+  "notes": "motion-gated: YOLO classifies each MOG2 blob crop"
+}

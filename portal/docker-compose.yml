@@ -1,0 +1,31 @@
+services:
+  cam-portal:
+    build: .
+    container_name: cam-portal
+    restart: unless-stopped
+    network_mode: host
+    init: true
+    environment:
+      - TZ=Asia/Dhaka
+      - RECORDINGS_QUOTA_GB=${RECORDINGS_QUOTA_GB:-32}
+      - SEGMENT_SECONDS=${SEGMENT_SECONDS:-300}
+      - DETECT=${DETECT:-1}
+      # detection event pipeline (see README, "Cat and human detection")
+      - SAMPLE_FPS=${SAMPLE_FPS:-3}
+      - MIN_HITS=${MIN_HITS:-3}
+      - END_GAP=${END_GAP:-20}
+      - MERGE_GAP=${MERGE_GAP:-45}
+      - CROP_PASS=${CROP_PASS:-0}
+      - ORT_THREADS=${ORT_THREADS:-2}
+      - NOTIFY_WEBHOOK=${NOTIFY_WEBHOOK:-}
+      - NOTIFY_WEBHOOK_TOKEN=${NOTIFY_WEBHOOK_TOKEN:-}
+    volumes:
+      - /mnt/storage/drive01/cam-portal/data:/data
+      - /mnt/storage/drive01/cam-portal/recordings:/recordings
+      - /mnt/storage/drive01/cam-portal/hls:/hls
+      - ./models:/app/models:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "2"

@@ -1,0 +1,25 @@
+{
+ "model": "yolo11n",
+ "imgsz": 640,
+ "frame_width": 640,
+ "frame_height": 360,
+ "classes": [
+  "cat",
+  "human"
+ ],
+ "thresholds": {
+  "cat": 0.25,
+  "human": 0.25
+ },
+ "confirm": {
+  "cat": 0.45,
+  "human": 0.5
+ },
+ "metrics": {
+  "mAP50": 0.809,
+  "mAP50_95": 0.661,
+  "cat_mAP50_95": 0.881,
+  "small_cat_recall_lt32px": 0.89,
+  "overall_cat_recall_at_0.4": 0.95
+ }
+}

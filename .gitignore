@@ -1,0 +1,28 @@
+# Runtime state. data/ holds cameras.json and devices.json, which store camera
+# passwords in plain text, plus the notification database and saved frames.
+portal/data/
+.env
+
+# Recordings and HLS output live outside the repo on the server, but keep these
+# out in case anyone runs the portal from a checkout.
+recordings/
+hls/
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# Node
+node_modules/
+
+# Training by-products. The dataset, the teacher label files and the Ultralytics
+# run directories stay on biopc; see training/README.md.
+training/runs/
+training/wandb/
+*.log
+*.jsonl
+
+# Screenshots from the browser tests
+devtools/browser/*.png

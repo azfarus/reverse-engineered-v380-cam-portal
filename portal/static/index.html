@@ -1,0 +1,1240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#FAF9F6">
+<title>Camera portal</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23141413'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%23FAF9F6' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23B45309'/%3E%3C/svg%3E">
+<link rel="preload" href="/static/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/static/fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
+<script>try{const t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script src="/static/hls.min.js"></script>
+<style>
+  /* Fonts are bundled (SIL Open Font License, see static/fonts/) so the page
+     needs nothing from the internet and loads them once per browser. */
+  @font-face{font-family:"Geist";src:url(/static/fonts/geist.woff2) format("woff2");font-weight:100 900;font-display:swap}
+  @font-face{font-family:"JetBrains Mono";src:url(/static/fonts/jetbrains-mono.woff2) format("woff2");font-weight:100 800;font-display:swap}
+  :root{
+    color-scheme:light;
+    --bg:#FAF9F6; --surface:#FFFFFF; --surface2:#F2F1ED;
+    --text:#141413; --muted:#6E6D6A; --line:#E5E4E0; --line2:#D3D1CB;
+    --accent:#B45309; --btn:#B45309; --btn2:#9A4508; --btn-ink:#FFFFFF;
+    --cat:#B45309; --human:#141413; --rec:#DCD9D2; --false:#C9C7C0;
+    --tick:#EEEDE9; --tick2:#B9B7B0; --tlbl:#8A8883; --tlbl2:#141413;
+    --sans:"Geist",ui-sans-serif,system-ui,sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+    --ease:150ms ease-out;
+  }
+  /* Dark theme: the same system on warm charcoal. The accent is lifted so it
+     stays legible on dark surfaces; people are drawn in the text colour. It
+     follows the device setting unless the header switch picks one. */
+  :root[data-theme=dark]{
+    color-scheme:dark;
+    --bg:#131312; --surface:#1A1A18; --surface2:#23221F;
+    --text:#ECEBE6; --muted:#9C9A94; --line:#2B2A27; --line2:#3B3A36;
+    --accent:#D27A34; --btn:#D27A34; --btn2:#E08B47; --btn-ink:#141413;
+    --cat:#D27A34; --human:#ECEBE6; --rec:#3A3935; --false:#55534E;
+    --tick:#252421; --tick2:#55534E; --tlbl:#8A8883; --tlbl2:#ECEBE6;
+  }
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme=light]){
+    color-scheme:dark;
+    --bg:#131312; --surface:#1A1A18; --surface2:#23221F;
+    --text:#ECEBE6; --muted:#9C9A94; --line:#2B2A27; --line2:#3B3A36;
+    --accent:#D27A34; --btn:#D27A34; --btn2:#E08B47; --btn-ink:#141413;
+    --cat:#D27A34; --human:#ECEBE6; --rec:#3A3935; --false:#55534E;
+    --tick:#252421; --tick2:#55534E; --tlbl:#8A8883; --tlbl2:#ECEBE6;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 var(--sans);font-feature-settings:"tnum";-webkit-font-smoothing:antialiased}
+  .mono{font-family:var(--mono)}
+  svg.i{width:16px;height:16px;display:block;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+  svg.i .f{fill:currentColor;stroke:none}
+
+  header{display:flex;align-items:center;gap:24px;padding:16px 24px;border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:10}
+  header h1{font-size:18px;line-height:1.2;margin:0;font-weight:600;letter-spacing:-0.02em}
+  header .spacer{flex:1}
+  .pill{font:12px/1.4 var(--mono);color:var(--muted);white-space:nowrap}
+  .storage{display:flex;align-items:center;gap:12px}
+  .meter{width:120px;height:2px;background:var(--line);overflow:hidden}
+  .meter i{display:block;height:100%;background:var(--text);transition:width var(--ease)}
+
+  .wrap{display:grid;grid-template-columns:240px minmax(0,1fr) 384px;gap:24px;padding:24px;max-width:1800px;margin:0 auto}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:4px}
+  .side{padding:8px 0;display:flex;flex-direction:column;height:max-content}
+  .side::before{content:"Cameras";font:11px/1 var(--mono);color:var(--muted);padding:8px 16px 12px}
+  .cam{display:flex;align-items:flex-start;gap:12px;padding:12px 16px 12px 14px;cursor:pointer;border-left:2px solid transparent;transition:background-color var(--ease),border-color var(--ease)}
+  .cam:hover{background:var(--bg)}
+  .cam.sel{background:var(--surface2);border-left-color:var(--text)}
+  .dot{width:8px;height:8px;margin-top:7px;border-radius:50%;border:1px solid var(--muted);flex:none}
+  .dot.on{background:var(--text);border-color:var(--text)}
+  .cam .nm{font-weight:500;font-size:14px;letter-spacing:-0.01em}
+  .cam .ip,.cam .st{font:11px/1.6 var(--mono);color:var(--muted)}
+  .ubadge{margin-left:auto;font:500 11px/1.9 var(--mono);color:var(--accent)}
+  .main{display:flex;flex-direction:column;gap:24px;min-width:0}
+
+  .stage{position:relative;background:#0E0E0D;border-radius:3px 3px 0 0;overflow:hidden;aspect-ratio:16/9;max-height:68vh}
+  .stage video{width:100%;height:100%;object-fit:contain;background:#0E0E0D;display:block}
+  /* An upside-down camera: the browser turns the picture round, which costs
+     nothing, while the recordings stay exactly as the camera sent them. */
+  .stage video.flip{transform:rotate(180deg)}
+  .stage .off{position:absolute;inset:0;display:none;place-items:center;color:#B9B7B0;font-size:14px;background:rgba(14,14,13,.6);text-align:center;padding:24px}
+  .stage.offline .off{display:grid}
+  .ov{position:absolute;z-index:5;background:rgba(20,20,19,.72);color:#FAF9F6;font:500 11px/1 var(--mono);letter-spacing:.04em;padding:6px 8px;border-radius:2px;display:flex;align-items:center;gap:8px}
+  .ov.mode{top:12px;left:12px}
+  .ov.mode i{width:6px;height:6px;border-radius:50%;background:var(--accent);display:block}
+  .ov.mode.vod i{background:transparent;border:1px solid #FAF9F6}
+  .ov.buf{top:12px;right:12px;display:none}
+  .stage.buffering .ov.buf{display:flex}
+  .spin{width:10px;height:10px;border:1.5px solid rgba(250,249,246,.3);border-top-color:#FAF9F6;border-radius:50%;animation:sp .9s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .fsbtn{position:absolute;bottom:12px;right:12px;z-index:5;background:rgba(20,20,19,.72);border:0;color:#FAF9F6;padding:6px 8px;border-radius:2px;font:500 11px/1 var(--mono)}
+  .fsbtn:hover{background:rgba(20,20,19,.92);border:0}
+
+  .transport{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:16px 16px 8px}
+  .transport .when{font:13px/1.4 var(--mono);margin:0 8px;min-width:200px}
+  .transport .sp{flex:1}
+  .tl{position:relative;padding:8px 16px}
+  .tl canvas{width:100%;height:72px;display:block;border-radius:2px;background:var(--surface);border:1px solid var(--line);cursor:pointer;touch-action:none}
+  .tl .tip{position:absolute;pointer-events:none;background:var(--text);color:var(--bg);font:11px/1.4 var(--mono);padding:4px 8px;border-radius:2px;white-space:nowrap;display:none;transform:translateX(-50%);top:-20px}
+  .zoom{display:flex}
+  .zoom button{padding:2px 8px;font:11px/1.6 var(--mono);border-radius:0;margin-left:-1px}
+  .zoom button:first-child{border-radius:2px 0 0 2px;margin-left:0}
+  .zoom button:last-child{border-radius:0 2px 2px 0}
+  .zoom button.on{background:var(--text);border-color:var(--text);color:var(--bg);position:relative}
+  .legend{display:flex;gap:16px;font:11px/1.6 var(--mono);color:var(--muted);padding:0 16px 16px;flex-wrap:wrap;align-items:center}
+  .legend i{display:inline-block;width:8px;height:8px;border-radius:1px;margin-right:6px;vertical-align:0}
+
+  button,select,input{font:13px/1.4 var(--sans);color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:6px 12px;transition:background-color var(--ease),border-color var(--ease),color var(--ease),opacity var(--ease)}
+  input,select{border-color:var(--line2)}
+  input:focus,select:focus{outline:none;border-color:var(--text)}
+  input[type=datetime-local]{font-family:var(--mono);font-size:12px}
+  button{cursor:pointer}
+  button:hover{background:var(--surface2);border-color:var(--line2)}
+  button:focus-visible{outline:1px solid var(--text);outline-offset:1px}
+  button.ib{padding:6px 8px;display:inline-flex;align-items:center;gap:6px}
+  button.primary{background:var(--btn);border-color:var(--btn);color:var(--btn-ink);font-weight:500}
+  button.primary:hover{background:var(--btn2);border-color:var(--btn2)}
+  button.danger{color:var(--muted)}
+  button.danger:hover{color:var(--text);border-color:var(--text);background:var(--surface)}
+  button.live{display:inline-flex;align-items:center;gap:8px}
+  button.live i{width:6px;height:6px;border-radius:50%;border:1px solid var(--muted);display:block}
+  button.live.on{border-color:var(--text)}
+  button.live.on i{background:var(--accent);border-color:var(--accent)}
+  button.link{border-color:transparent;background:transparent;color:var(--muted);padding:4px 0;font-size:12px}
+  button.link:hover{color:var(--text);background:transparent;border-color:transparent;text-decoration:underline;text-underline-offset:3px}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  .num,.mono-num{font-family:var(--mono)}
+  .bar{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap;padding:16px}
+  .bar h2{font-size:14px;margin:0 8px 0 0}
+  .grp{display:flex;align-items:center;gap:8px;padding:12px;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+  .grp .lbl{font:11px/1 var(--mono);color:var(--muted);margin-right:4px}
+  .dpad{display:grid;grid-template-columns:repeat(3,36px);grid-template-rows:repeat(2,32px);gap:4px}
+  .dpad button,.pad>button{padding:0;height:32px;width:36px;display:grid;place-items:center}
+  .pad{display:flex;flex-direction:column;gap:4px;align-items:center}
+  details.ctl summary{cursor:pointer;padding:12px 16px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);list-style:none;display:flex;align-items:center;gap:8px;transition:color var(--ease)}
+  details.ctl summary::-webkit-details-marker{display:none}
+  details.ctl summary:hover{color:var(--text)}
+  details.ctl summary::before{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform var(--ease)}
+  details.ctl[open] summary::before{transform:rotate(45deg)}
+
+  .notifs{display:flex;flex-direction:column;min-height:0;max-height:calc(100vh - 120px);position:sticky;top:96px}
+  .nhead{padding:16px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:12px}
+  .nhead .r{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .nhead h3{margin:0;font-size:16px;line-height:1.3;font-weight:600;letter-spacing:-0.02em;flex:1;display:flex;align-items:baseline;gap:8px}
+  .nhead h3 .hint{font:11px/1 var(--mono);letter-spacing:0;font-weight:400}
+  #filters{gap:0}
+  .chip{padding:4px 12px;font-size:12px;border-radius:0;margin-left:-1px}
+  #filters .chip:first-child{border-radius:2px 0 0 2px;margin-left:0}
+  #filters .chip:last-child{border-radius:0 2px 2px 0}
+  .chip.on{background:var(--text);border-color:var(--text);color:var(--bg);position:relative}
+  #dethint{font:11px/1.6 var(--mono)}
+  .nlist{overflow-y:auto;flex:1;min-height:200px;overscroll-behavior:contain}
+  .nitem{position:relative;display:flex;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);transition:background-color var(--ease),opacity var(--ease)}
+  .nitem:hover{background:var(--bg)}
+  .nitem.unread::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:2px;background:var(--accent)}
+  .nitem.fa{opacity:.5}
+  .nitem.cur{background:var(--surface2)}
+  .thumb{width:96px;height:54px;object-fit:cover;border-radius:2px;background:var(--surface2);border:1px solid var(--line);flex:none;cursor:zoom-in}
+  .nmeta{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1;cursor:pointer}
+  .badges{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .badge{font:500 11px/1.6 var(--mono);display:inline-flex;align-items:center;gap:6px;width:max-content;color:var(--text)}
+  .badge.cat::before,.badge.human::before{content:"";width:6px;height:6px;border-radius:1px;background:var(--cat)}
+  .badge.human::before{background:var(--human)}
+  .badge.live{color:var(--accent)}
+  .badge.new{color:var(--accent)}
+  .badge.fa{color:var(--muted)}
+  .ntime{font:13px/1.5 var(--mono)}
+  .ndur{font:11px/1.5 var(--mono);color:var(--muted)}
+  .nact{display:flex;flex-direction:column;gap:4px}
+  .nact button{padding:0;width:28px;height:28px;display:grid;place-items:center;color:var(--muted)}
+  .nact button svg.i{width:14px;height:14px}
+  .nact button:hover{color:var(--text)}
+  .nact button.sel{background:var(--text);border-color:var(--text);color:var(--bg)}
+  .sentinel{padding:16px;text-align:center;color:var(--muted);font:11px/1.6 var(--mono)}
+  .daysep{padding:8px 16px;font:11px/1.4 var(--mono);color:var(--muted);background:var(--bg);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:1}
+
+  .toast{position:fixed;right:24px;bottom:24px;display:flex;flex-direction:column;gap:8px;z-index:50}
+  .toast div{background:var(--text);color:var(--bg);border-left:2px solid var(--text);padding:12px 16px;border-radius:4px;max-width:360px;font-size:13px;animation:in var(--ease)}
+  .toast div.err{border-left-color:var(--accent)}
+  @keyframes in{from{transform:translateY(6px);opacity:0}to{transform:none;opacity:1}}
+  dialog{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:0;width:min(520px,92vw)}
+  dialog[open]{animation:in var(--ease)}
+  dialog::backdrop{background:rgba(20,20,19,.32)}
+  dialog .h{padding:16px 24px;border-bottom:1px solid var(--line);font-size:16px;font-weight:600;letter-spacing:-0.02em;display:flex;justify-content:space-between;align-items:center;gap:12px}
+  dialog .b{padding:24px;display:grid;gap:16px}
+  dialog .f{padding:16px 24px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+  label{display:grid;gap:6px;font-size:12px;color:var(--muted)}
+  label input,label select{width:100%}
+  .row{display:flex;gap:12px;flex-wrap:wrap}
+  .found{display:flex;flex-direction:column;gap:8px;max-height:144px;overflow:auto}
+  .found button{text-align:left;font:12px/1.5 var(--mono)}
+  .hint{font-size:12px;line-height:1.6;color:var(--muted)}
+  .empty{padding:24px 16px;color:var(--muted)}
+  .x{background:transparent;border:none;color:var(--muted);font-size:20px;line-height:1;padding:0 4px;cursor:pointer}
+  .x:hover{color:var(--text);background:transparent}
+  #imgDlg{width:min(980px,96vw)}
+  #imgDlg img{width:100%;display:block;border-radius:2px}
+  #filesDlg{width:min(860px,96vw)}
+  #fileslist{max-height:60vh;overflow:auto}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{font:11px/1.4 var(--mono);color:var(--muted);font-weight:400}
+  th,td{text-align:left;padding:8px 24px;border-bottom:1px solid var(--line)}
+  td{font-family:var(--mono);font-size:12px}
+  td.num{color:var(--muted);white-space:nowrap}
+
+  @media(max-width:1350px){
+    .wrap{grid-template-columns:224px minmax(0,1fr)}
+    .notifs{grid-column:2;position:static;max-height:72vh}
+  }
+  @media(max-width:900px){
+    .wrap{grid-template-columns:1fr;gap:16px;padding:16px}
+    .notifs{grid-column:1}
+    .side{flex-direction:row;overflow-x:auto;padding:0}
+    .side::before{display:none}
+    .cam{min-width:192px;border-left:0;border-bottom:2px solid transparent}
+    .cam.sel{border-bottom-color:var(--text)}
+    header{flex-wrap:wrap;gap:12px;padding:12px 16px}
+    .storage{order:3;width:100%}
+    .stage{max-height:none}
+    .transport{padding:12px 12px 8px}
+    .transport .when{min-width:0;flex-basis:100%;order:-1;margin:0}
+    .tl{padding:8px 12px}
+    .legend{padding:0 12px 12px}
+    .grp{flex:1 1 auto;flex-wrap:wrap}
+  }
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:1ms!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Camera portal</h1>
+  <div class="spacer"></div>
+  <div class="storage">
+    <span class="pill" id="clock"></span>
+    <div class="meter" title="Recording storage used"><i id="meter" style="width:0%"></i></div>
+    <span class="pill" id="usage"></span>
+  </div>
+  <span class="zoom" id="theme" title="Colour theme">
+    <button data-t="auto">Auto</button><button data-t="light">Light</button><button data-t="dark">Dark</button>
+  </span>
+  <button class="primary" onclick="openAdd()">Add camera</button>
+</header>
+
+<div class="wrap">
+  <aside class="side card" id="cams"></aside>
+
+  <main class="main">
+    <div class="card">
+      <div class="stage" id="stage">
+        <video id="video" muted autoplay playsinline></video>
+        <span class="ov mode" id="modebadge"><i></i><span id="modetext">LIVE</span></span>
+        <span class="ov buf"><span class="spin"></span>Buffering</span>
+        <button class="fsbtn" id="fs" title="Fullscreen (F)">Fullscreen</button>
+        <div class="off" id="offmsg">Select a camera.</div>
+      </div>
+      <div class="transport">
+        <button class="live on" id="btnLive" title="Back to live (L)"><i></i>Live</button>
+        <select id="liveq" title="Live stream mode. Smooth uses 6-second pieces and copes better with slow or distant connections, at about 15 s delay.">
+          <option value="auto">Auto</option><option value="fast">Fast</option><option value="smooth">Smooth</option>
+        </select>
+        <button class="ib" id="btnPrevEv" title="Previous event" aria-label="Previous event"><svg class="i" viewBox="0 0 16 16"><path d="M4 3.5v9"/><path class="f" d="M12.5 3.5v9L6 8z"/></svg></button>
+        <button class="ib mono" id="btnBack" title="Back 10 s (Left arrow)">-10s</button>
+        <button class="ib" id="btnPlay" title="Play / pause (Space)" aria-label="Play or pause"><svg class="i" viewBox="0 0 16 16"><rect class="f" x="4" y="3.5" width="2.5" height="9" rx=".5"/><rect class="f" x="9.5" y="3.5" width="2.5" height="9" rx=".5"/></svg></button>
+        <button class="ib mono" id="btnFwd" title="Forward 10 s (Right arrow)">+10s</button>
+        <button class="ib" id="btnNextEv" title="Next event" aria-label="Next event"><svg class="i" viewBox="0 0 16 16"><path d="M12 3.5v9"/><path class="f" d="M3.5 3.5v9L10 8z"/></svg></button>
+        <select id="speed" title="Playback speed" class="mono">
+          <option value="0.5">0.5x</option><option value="1" selected>1x</option>
+          <option value="2">2x</option><option value="4">4x</option>
+          <option value="8">8x</option><option value="16">16x</option>
+        </select>
+        <span class="when" id="when"></span>
+        <span class="sp"></span>
+        <input type="datetime-local" id="jumpTo" title="Jump to a date and time" step="1">
+        <button id="btnJump">Go</button>
+        <button id="btnClip" title="Download a clip">Download</button>
+        <button id="btnFiles" title="Recording files">Files</button>
+      </div>
+      <div class="tl" id="tlwrap">
+        <div class="tip" id="tltip"></div>
+        <canvas id="tl"></canvas>
+      </div>
+      <div class="legend">
+        <span><i style="background:var(--rec)"></i>recorded</span>
+        <span><i style="background:var(--cat)"></i>cat</span>
+        <span><i style="background:var(--human)"></i>person</span>
+        <span><i style="background:var(--false)"></i>marked false</span>
+        <span class="sp" style="flex:1"></span>
+        <span class="zoom" id="zoom">
+          <button data-span="3600">1h</button><button data-span="21600" class="on">6h</button>
+          <button data-span="86400">24h</button><button data-span="259200">3d</button>
+        </span>
+        <span>drag to pan, wheel to zoom, click to play</span>
+      </div>
+      <details class="ctl" id="ctl">
+        <summary><span id="title">Camera controls</span></summary>
+        <div class="bar" id="bar">
+          <div class="grp">
+            <span class="lbl">PTZ</span>
+            <div class="pad">
+              <div class="dpad">
+                <span></span><button data-dir="up" title="Tilt up" aria-label="Tilt up"><svg class="i" viewBox="0 0 16 16"><path d="M4 10l4-4 4 4"/></svg></button><span></span>
+                <button data-dir="left" title="Pan left" aria-label="Pan left"><svg class="i" viewBox="0 0 16 16"><path d="M10 4L6 8l4 4"/></svg></button>
+                <button data-dir="stop" title="Stop" aria-label="Stop"><svg class="i" viewBox="0 0 16 16"><rect class="f" x="5" y="5" width="6" height="6" rx="1"/></svg></button>
+                <button data-dir="right" title="Pan right" aria-label="Pan right"><svg class="i" viewBox="0 0 16 16"><path d="M6 4l4 4-4 4"/></svg></button>
+              </div>
+              <button data-dir="down" title="Tilt down" aria-label="Tilt down"><svg class="i" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></button>
+            </div>
+            <select id="ms" title="Move duration" class="mono">
+              <option value="200">200 ms</option><option value="500" selected>500 ms</option><option value="1000">1 s</option>
+            </select>
+          </div>
+          <div class="grp"><span class="lbl">Light</span>
+            <button data-light="on">On</button><button data-light="off">Off</button><button data-light="auto">Auto</button></div>
+          <div class="grp"><span class="lbl">Night</span>
+            <button data-night="on">On</button><button data-night="off">Off</button><button data-night="auto">Auto</button></div>
+          <div class="grp"><span class="lbl">Mic</span>
+            <button data-mic="1">On</button><button data-mic="0">Off</button><button id="listen">Listen 10s</button></div>
+          <div class="grp">
+            <button id="flipbtn" title="Turn the picture 180 degrees, for a camera mounted upside down">Flip 180</button>
+            <button id="snap">Snapshot</button>
+            <button id="synctime">Sync clock</button>
+            <button class="danger" id="del">Remove camera</button>
+          </div>
+        </div>
+      </details>
+    </div>
+  </main>
+
+  <section class="card notifs" id="notifs">
+    <div class="nhead">
+      <div class="r"><h3>Detections <span class="hint" id="ncount"></span></h3>
+        <button class="link" id="readAll" title="Mark all as read">Mark all read</button></div>
+      <div class="r" id="filters">
+        <button class="chip on" data-f="">All</button>
+        <button class="chip" data-f="cat">Cat</button>
+        <button class="chip" data-f="human">Person</button>
+        <button class="chip" data-f="unread">Unread</button>
+      </div>
+      <div class="hint" id="dethint"></div>
+    </div>
+    <div class="nlist" id="nlist"><div class="empty">Select a camera.</div></div>
+  </section>
+</div>
+
+<dialog id="addDlg">
+  <form method="dialog" id="addForm">
+    <div class="h">Add camera</div>
+    <div class="b">
+      <div class="row"><button type="button" id="disc" style="flex:1">Discover on LAN</button></div>
+      <div class="found" id="found"></div>
+      <label>Name<input name="name" placeholder="Front door" required></label>
+      <div class="row">
+        <label style="flex:1">IP address<input name="host" placeholder="192.168.0.10" required></label>
+        <label style="flex:1">Device ID<input name="devid" placeholder="12345678" required></label>
+      </div>
+      <div class="row">
+        <label style="flex:1">Username<input name="user" value="admin"></label>
+        <label style="flex:1">Password<input name="password" type="password" autocomplete="new-password" placeholder="leave blank if none"></label>
+      </div>
+      <label>Quality
+        <select name="quality"><option value="1">HD (1280x720)</option><option value="0">SD (640x360)</option></select>
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;color:var(--text)">
+        <input type="checkbox" name="save" checked style="width:auto"> Remember this device (add it again without the password)
+      </label>
+      <div id="savedhint" class="hint"></div>
+      <div id="savedbox" class="found" style="display:none"></div>
+      <div class="hint">The device ID is on the camera label or found by Discover. The password is the one set in the V380 app; leave it blank if the camera has none.</div>
+    </div>
+    <div class="f">
+      <button type="button" onclick="addDlg.close()">Cancel</button>
+      <button type="submit" class="primary" id="addBtn">Add and start</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="clipDlg">
+  <div class="h"><span>Download a clip</span><button class="x" onclick="clipDlg.close()" aria-label="Close">&times;</button></div>
+  <div class="b">
+    <div class="row">
+      <label style="flex:1">From<input type="datetime-local" id="clipStart" step="1"></label>
+      <label style="flex:1">To<input type="datetime-local" id="clipEnd" step="1"></label>
+    </div>
+    <div class="row">
+      <button type="button" id="clipAround">1 min around playhead</button>
+      <button type="button" id="clipEvent">Current event</button>
+      <button type="button" id="clip15">Last 15 min</button>
+    </div>
+    <div class="hint">The clip is cut from the recordings without re-encoding (MP4, up to six hours).</div>
+  </div>
+  <div class="f"><button onclick="clipDlg.close()">Cancel</button><button class="primary" id="clipGo">Download</button></div>
+</dialog>
+
+<dialog id="imgDlg">
+  <div class="h"><span id="imgTitle">Detection</span><button class="x" onclick="imgDlg.close()" aria-label="Close">&times;</button></div>
+  <div class="b"><img id="imgView" alt=""></div>
+  <div class="f"><button id="imgPlay" class="primary">Play this event</button><button onclick="imgDlg.close()">Close</button></div>
+</dialog>
+
+<dialog id="filesDlg">
+  <div class="h"><span>Recording files <span class="hint" id="filesHint"></span></span><button class="x" onclick="filesDlg.close()" aria-label="Close">&times;</button></div>
+  <div id="fileslist" class="empty">Loading...</div>
+  <div class="f"><button onclick="filesDlg.close()">Close</button></div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const video = $('#video');
+let state = null, selected = null;
+
+/* ------------------------------------------------------------ helpers -- */
+function toast(msg, err){
+  const d = document.createElement('div');
+  if(err) d.className = 'err';
+  d.textContent = msg;
+  $('#toast').appendChild(d);
+  setTimeout(()=>d.remove(), 4000);
+}
+async function api(path, opts){
+  const o = Object.assign({headers:{'Content-Type':'application/json'}}, opts||{});
+  if(o.body && typeof o.body !== 'string') o.body = JSON.stringify(o.body);
+  const r = await fetch(path, o);
+  if(!r.ok){
+    let msg = r.status + ' ' + r.statusText;
+    try{ const j = await r.json(); if(j.error) msg = j.error; }catch(e){}
+    throw new Error(msg);
+  }
+  return r.headers.get('content-type')?.includes('json') ? r.json() : r.text();
+}
+function fmtBytes(n){
+  if(n > 1e9) return (n/1e9).toFixed(1)+' GB';
+  if(n > 1e6) return (n/1e6).toFixed(1)+' MB';
+  if(n > 1e3) return (n/1e3).toFixed(0)+' KB';
+  return n+' B';
+}
+const pad2 = n => String(n).padStart(2,'0');
+function fmtClock(ts){ const d=new Date(ts*1000); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`; }
+function fmtDay(ts){ return new Date(ts*1000).toLocaleDateString([], {weekday:'short', day:'numeric', month:'short'}); }
+function fmtFull(ts){ return fmtDay(ts) + ' ' + fmtClock(ts); }
+function localInput(ts){ const d=new Date(ts*1000); return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`; }
+function fromInput(v){ const t = new Date(v).getTime()/1000; return isFinite(t) ? t : 0; }
+function fmtDur(s){ s=Math.max(1,Math.round(s)); if(s<60) return s+'s'; const m=Math.floor(s/60); return m<60 ? `${m}m ${pad2(s%60)}s` : `${Math.floor(m/60)}h ${pad2(m%60)}m`; }
+const now = () => Date.now()/1000;
+
+/* -------------------------------------------------------------- state -- */
+async function refresh(){
+  try { state = await api('/api/state'); }
+  catch(e){ toast('Cannot reach portal: '+e.message, true); return; }
+  renderCams();
+  $('#clock').textContent = state.server_time + ' ' + state.timezone;
+  const s = state.storage, q = s.total_quota || s.quota;
+  $('#meter').style.width = Math.min(100, 100*s.used/q).toFixed(1)+'%';
+  $('#usage').textContent = fmtBytes(s.used) + ' / ' + fmtBytes(q);
+  if(selected && !state.cameras.find(c=>c.id===selected)) select(null);
+  if(selected) renderSelected();
+  const det = state.detector;
+  if(det) $('#dethint').textContent = det.error ? ('Detector: ' + det.error)
+      : `Detector: ${det.model} · ${det.sample_fps} fps · confirm cat ${(+det.confirm.cat).toFixed(2)} / person ${(+det.confirm.human).toFixed(2)}` + (det.infer_ms ? ` · ${det.infer_ms} ms` : '');
+}
+function renderCams(){
+  const box = $('#cams'); box.innerHTML='';
+  if(!state.cameras.length){ box.innerHTML='<div class="empty">No cameras yet.<br>Click Add camera.</div>'; return; }
+  for(const c of state.cameras){
+    const el = document.createElement('div');
+    el.className = 'cam' + (c.id===selected?' sel':'');
+    const st = state.storage?.per_camera?.[c.id];
+    el.innerHTML = `<span class="dot ${c.online?'on':''}"></span>
+      <div><div class="nm"></div><div class="ip"></div><div class="st"></div></div>
+      <span class="ubadge" style="display:${c.unread?'inline':'none'}">${c.unread>999?'999+':(c.unread||0)}</span>`;
+    el.querySelector('.nm').textContent = c.name;
+    el.querySelector('.ip').textContent = c.host + (c.online ? '' : ' · offline');
+    if(st) el.querySelector('.st').textContent = `${fmtBytes(st.used)} / ${(st.quota/1073741824).toFixed(0)} GB`;
+    el.onclick = ()=>select(c.id);
+    box.appendChild(el);
+  }
+}
+function cam(){ return state?.cameras.find(x=>x.id===selected); }
+function select(id){
+  if(selected === id) return;
+  selected = id;
+  try{ localStorage.setItem('cam', id||''); }catch(e){}
+  player.stop();
+  renderCams();
+  N.reset();
+  TL.reset();
+  if(!selected){ $('#title').textContent='Camera controls'; $('#offmsg').textContent='Select a camera.'; $('#stage').classList.add('offline'); return; }
+  renderSelected();
+  player.live();
+  N.load();
+  TL.fetch(true);
+}
+function renderSelected(){
+  const c = cam(); if(!c) return;
+  $('#title').textContent = c.name + ' · camera controls';
+  video.classList.toggle('flip', !!c.flip);
+  $('#flipbtn').classList.toggle('on', !!c.flip);
+  const off = player.mode === 'live' && !c.online;
+  $('#offmsg').textContent = 'Camera offline or stream starting... Recorded footage is still on the timeline.';
+  $('#stage').classList.toggle('offline', off);
+}
+
+/* ------------------------------------------------------------- player -- */
+const HLS_BASE = {
+  enableWorker: true,
+  manifestLoadingTimeOut: 15000, manifestLoadingMaxRetry: 6, manifestLoadingRetryDelay: 1000,
+  levelLoadingTimeOut: 15000, levelLoadingMaxRetry: 6, levelLoadingRetryDelay: 1000,
+  fragLoadingTimeOut: 30000, fragLoadingMaxRetry: 8, fragLoadingRetryDelay: 1000,
+  fragLoadingMaxRetryTimeout: 8000,
+};
+const player = {
+  hls: null, mode: 'live', runs: [], vodStart: 0, vodEnd: 0, retry: null, liveFrags: [],
+  variant: 'index', slow: false, stalls: [], slowFrags: 0,
+  stop(){
+    clearTimeout(this.retry);
+    if(this.hls){ try{ this.hls.destroy(); }catch(e){} this.hls = null; }
+    video.removeAttribute('src'); video.load();
+    this.runs = []; this.liveFrags = [];
+  },
+  setMode(m){
+    this.mode = m;
+    $('#modebadge').classList.toggle('vod', m !== 'live');
+    $('#modetext').textContent = m === 'live' ? 'LIVE' : 'RECORDED';
+    $('#btnLive').classList.toggle('on', m === 'live');
+    $('#speed').disabled = m === 'live';
+    if(m === 'live'){ video.playbackRate = 1; $('#speed').value = '1'; }
+    renderSelected();
+  },
+  attach(src, cfg, onReady){
+    const useHls = window.Hls && Hls.isSupported();
+    if(useHls){
+      const h = new Hls(Object.assign({}, HLS_BASE, cfg));
+      this.hls = h;
+      let mediaErrors = 0;
+      h.on(Hls.Events.ERROR, (e, d)=>{
+        if(!d.fatal) return;
+        if(this.mode === 'live' && this.variant === 'smooth' && d.details === 'manifestLoadError'){
+          this.variant = 'index'; this.slow = false; return this.restartSoon();
+        }
+        if(d.type === Hls.ErrorTypes.NETWORK_ERROR){ setTimeout(()=>{ if(this.hls===h) h.startLoad(); }, 2000); }
+        else if(d.type === Hls.ErrorTypes.MEDIA_ERROR && mediaErrors++ < 3){ h.recoverMediaError(); }
+        else { this.restartSoon(); }
+      });
+      h.on(Hls.Events.LEVEL_LOADED, (e, d)=>{ this.liveFrags = d.details.fragments || []; });
+      h.on(Hls.Events.FRAG_LOADED, (e, d)=>{
+        // a fragment that takes most of its own duration to arrive means the
+        // link cannot keep up with 2 s pieces
+        const st = d.frag.stats, ms = st.loading.end - st.loading.start;
+        if(this.mode === 'live' && this.variant === 'index' && ms > 0.7 * d.frag.duration * 1000) this.slowFrags++;
+        else if(this.mode === 'live') this.slowFrags = Math.max(0, this.slowFrags - 1);
+        if(this.slowFrags >= 3) this.goSmooth('slow downloads');
+      });
+      h.loadSource(src);
+      h.attachMedia(video);
+      h.on(Hls.Events.MANIFEST_PARSED, ()=>{ onReady && onReady(); video.play().catch(()=>{}); });
+    } else if(video.canPlayType('application/vnd.apple.mpegurl')){
+      video.src = src;
+      video.addEventListener('loadedmetadata', ()=>{ onReady && onReady(true); video.play().catch(()=>{}); }, {once:true});
+    } else {
+      toast('This browser cannot play HLS', true);
+    }
+  },
+  restartSoon(){
+    clearTimeout(this.retry);
+    const m = this.mode, at = this.wall();
+    this.retry = setTimeout(()=>{ if(m === 'live') this.live(); else this.playAt(at || this.vodStart); }, 3000);
+  },
+  live(){
+    if(!selected) return;
+    this.stop();
+    this.setMode('live');
+    TL.following = true;
+    const pref = $('#liveq').value;
+    this.variant = (pref === 'smooth' || (pref === 'auto' && this.slow)) ? 'smooth' : 'index';
+    this.stalls = []; this.slowFrags = 0;
+    const smooth = this.variant === 'smooth';
+    this.attach(`/hls/${selected}/${this.variant}.m3u8`, {
+      liveSyncDurationCount: smooth ? 2 : 3, liveMaxLatencyDurationCount: smooth ? 6 : 10,
+      maxBufferLength: smooth ? 24 : 12, backBufferLength: 30, lowLatencyMode: false});
+    $('#modetext').textContent = smooth ? 'LIVE · smooth' : 'LIVE';
+  },
+  goSmooth(why){
+    if($('#liveq').value !== 'auto' || this.variant === 'smooth' || this.mode !== 'live') return;
+    this.slow = true;
+    try{ sessionStorage.setItem('slowlink', '1'); }catch(e){}
+    toast('Slow connection (' + why + '): switched live view to smooth mode');
+    this.live();
+  },
+  async playAt(ts, opts){
+    if(!selected) return;
+    opts = opts || {};
+    ts = Math.min(ts, now() - 3);
+    const from = ts - 120;
+    const src = `/api/cameras/${selected}/vod.m3u8?start=${from.toFixed(1)}&hours=2`;
+    let text;
+    try{ text = await api(src); }
+    catch(e){ toast('No recording at ' + fmtFull(ts) + ' (' + e.message + ')', true); return; }
+    this.stop();
+    this.setMode('vod');
+    this.runs = parseRuns(text);
+    if(!this.runs.length){ toast('No recording at that time', true); return; }
+    this.vodStart = this.runs[0].wall;
+    const last = this.runs[this.runs.length-1];
+    this.vodEnd = last.wall + last.dur;
+    let pos = this.posOf(ts);
+    if(pos === null){
+      const nxt = this.runs.find(r=>r.wall > ts);
+      pos = nxt ? nxt.pos : 0;
+      if(nxt && !opts.quiet) toast('No footage at that moment; playing from ' + fmtClock(nxt.wall));
+    }
+    const rate = +$('#speed').value || 1;
+    this.attach(src, {autoStartLoad: true, startPosition: pos, maxBufferLength: 30,
+      maxMaxBufferLength: 60, backBufferLength: 60}, (native)=>{
+      if(native) video.currentTime = pos;
+      video.playbackRate = rate;
+    });
+    TL.show(ts);
+  },
+  posOf(ts){
+    for(const r of this.runs) if(ts >= r.wall && ts < r.wall + r.dur) return r.pos + (ts - r.wall);
+    return null;
+  },
+  wall(){
+    const t = video.currentTime;
+    if(this.mode === 'live'){
+      for(const f of this.liveFrags) if(f.programDateTime && t >= f.start && t < f.start + f.duration)
+        return f.programDateTime/1000 + (t - f.start);
+      const f = this.liveFrags[this.liveFrags.length-1];
+      return f && f.programDateTime ? f.programDateTime/1000 + (t - f.start) : now();
+    }
+    for(const r of this.runs) if(t >= r.pos && t < r.pos + r.dur + 0.5) return r.wall + (t - r.pos);
+    return null;
+  },
+  seekWall(ts){
+    if(this.mode === 'vod'){
+      const p = this.posOf(ts);
+      if(p !== null && ts > this.vodStart + 5 && ts < this.vodEnd - 5){ video.currentTime = p; return; }
+    }
+    if(ts > now() - 8) return this.live();
+    this.playAt(ts);
+  },
+};
+function parseRuns(text){
+  // one run per recording file: playlist position, wall-clock start and length
+  const runs = []; let t = 0, cur = null;
+  for(const line of text.split('\n')){
+    if(line.startsWith('#EXT-X-PROGRAM-DATE-TIME:')){
+      cur = {pos: t, wall: Date.parse(line.slice(25))/1000, dur: 0};
+      runs.push(cur);
+    } else if(line.startsWith('#EXTINF:')){
+      const d = parseFloat(line.slice(8));
+      t += d; if(cur) cur.dur += d;
+    }
+  }
+  return runs;
+}
+video.addEventListener('waiting', ()=>{
+  $('#stage').classList.add('buffering');
+  if(player.mode === 'live' && video.currentTime > 1){
+    const t = now();
+    player.stalls = player.stalls.filter(x=>t - x < 40).concat([t]);
+    if(player.stalls.length >= 3) player.goSmooth('repeated stalls');
+  }
+});
+video.addEventListener('playing', ()=>$('#stage').classList.remove('buffering'));
+video.addEventListener('canplay', ()=>$('#stage').classList.remove('buffering'));
+const ICON = {
+  pause: '<svg class="i" viewBox="0 0 16 16"><rect class="f" x="4" y="3.5" width="2.5" height="9" rx=".5"/><rect class="f" x="9.5" y="3.5" width="2.5" height="9" rx=".5"/></svg>',
+  play: '<svg class="i" viewBox="0 0 16 16"><path class="f" d="M5 3.2v9.6c0 .4.4.6.7.4l7.4-4.8c.3-.2.3-.6 0-.8L5.7 2.8c-.3-.2-.7 0-.7.4z"/></svg>',
+  check: '<svg class="i" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg>',
+  cross: '<svg class="i" viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>',
+};
+video.addEventListener('play', ()=>$('#btnPlay').innerHTML=ICON.pause);
+video.addEventListener('pause', ()=>$('#btnPlay').innerHTML=ICON.play);
+// A decode error (for example a recording cut off in the middle of a frame)
+// leaves the video element unusable. Recorded playback restarts just past
+// the bad spot and live reloads; after a few failures in a minute it stops.
+let mediaFails = [];
+video.addEventListener('error', ()=>{
+  if(!selected || !video.error || video.error.code !== 3) return;
+  const t = now();
+  mediaFails = mediaFails.filter(x=>t - x < 60).concat([t]);
+  if(mediaFails.length > 4) return toast('Playback keeps failing here; try another moment.', true);
+  if(player.mode === 'vod'){
+    const w = player.wall();
+    if(w) player.playAt(w + 1.5, {quiet: true});
+  } else {
+    setTimeout(()=>player.live(), 1000);
+  }
+});
+video.addEventListener('ended', ()=>{
+  if(player.mode !== 'vod') return;
+  if(player.vodEnd > now() - 30) player.live(); else player.playAt(player.vodEnd + 0.5, {quiet:true});
+});
+video.addEventListener('timeupdate', ()=>{
+  const w = player.wall();
+  $('#when').textContent = w ? fmtFull(w) : '--';
+  TL.draw();
+  N.highlight(w);
+});
+$('#btnLive').onclick = ()=>player.live();
+try{ player.slow = sessionStorage.getItem('slowlink') === '1'; $('#liveq').value = localStorage.getItem('liveq') || 'auto'; }catch(e){}
+$('#liveq').onchange = ()=>{
+  try{ localStorage.setItem('liveq', $('#liveq').value); }catch(e){}
+  if($('#liveq').value === 'fast'){ player.slow = false; try{ sessionStorage.removeItem('slowlink'); }catch(e){} }
+  if(player.mode === 'live') player.live();
+};
+$('#btnPlay').onclick = ()=>{ video.paused ? video.play().catch(()=>{}) : video.pause(); };
+$('#btnBack').onclick = ()=>{ const w = player.wall(); if(w) player.seekWall(w - 10); };
+$('#btnFwd').onclick = ()=>{ const w = player.wall(); if(w) player.seekWall(w + 10); };
+$('#speed').onchange = ()=>{ video.playbackRate = +$('#speed').value; };
+$('#btnPrevEv').onclick = ()=>jumpEvent(-1);
+$('#btnNextEv').onclick = ()=>jumpEvent(1);
+$('#btnJump').onclick = ()=>{ const t = fromInput($('#jumpTo').value); if(t) player.seekWall(t); };
+function jumpEvent(dir){
+  const w = player.wall() || now();
+  const evs = TL.events.slice().sort((a,b)=>a.start_ts-b.start_ts);
+  let ev = null;
+  if(dir < 0){ for(const e of evs) if(e.start_ts < w - 8) ev = e; }
+  else ev = evs.find(e=>e.start_ts > w + 2);
+  if(!ev){ toast(dir < 0 ? 'No earlier event in view' : 'No later event in view'); return; }
+  playEvent(ev);
+}
+function playEvent(ev){ player.playAt(ev.start_ts - 4); }
+$('#fs').onclick = ()=>{
+  const el = $('#stage');
+  if(document.fullscreenElement) document.exitFullscreen();
+  else if(el.requestFullscreen) el.requestFullscreen();
+  else if(video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+};
+video.ondblclick = ()=>$('#fs').click();
+document.addEventListener('keydown', e=>{
+  if(e.target.matches('input,select,textarea') || document.querySelector('dialog[open]')) return;
+  if(e.key === ' '){ e.preventDefault(); $('#btnPlay').click(); }
+  else if(e.key === 'ArrowLeft'){ $('#btnBack').click(); }
+  else if(e.key === 'ArrowRight'){ $('#btnFwd').click(); }
+  else if(e.key === 'l' || e.key === 'L'){ player.live(); }
+  else if(e.key === 'f' || e.key === 'F'){ $('#fs').click(); }
+});
+
+/* ----------------------------------------------------------- timeline -- */
+const TL = {
+  cv: $('#tl'), span: 21600, end: 0, spans: [], events: [], have: [0,0], following: true,
+  drag: null, hover: null,
+  reset(){ this.spans = []; this.events = []; this.have = [0,0]; this.following = true; this.end = now() + this.span*0.05; this.draw(); },
+  view(){ return [this.end - this.span, this.end]; },
+  show(ts){
+    // centre the view on ts and keep following the playhead
+    this.end = Math.min(now() + this.span*0.05, ts + this.span/2);
+    this.following = true;
+    this.draw(); this.fetch();
+  },
+  async fetch(force){
+    if(!selected) return;
+    const [a,b] = this.view();
+    if(!force && a >= this.have[0] && b <= this.have[1] && now() - (this._t||0) < 30) return;
+    const from = a - this.span, to = Math.min(b + this.span, now() + 60);
+    const id = selected;
+    try{
+      const r = await api(`/api/cameras/${id}/timeline?start=${from.toFixed(0)}&end=${to.toFixed(0)}`);
+      if(id !== selected) return;
+      this.spans = r.spans; this.events = r.events; this.have = [from, to]; this._t = now();
+      this.draw();
+    }catch(e){}
+  },
+  x(ts, w){ const [a,b] = this.view(); return (ts - a) / (b - a) * w; },
+  t(x, w){ const [a,b] = this.view(); return a + x / w * (b - a); },
+  draw(){
+    const cv = this.cv, dpr = window.devicePixelRatio || 1;
+    const W = cv.clientWidth, H = cv.clientHeight;
+    if(!W) return;
+    if(cv.width !== Math.round(W*dpr) || cv.height !== Math.round(H*dpr)){ cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr); }
+    const g = cv.getContext('2d');
+    g.setTransform(dpr,0,0,dpr,0,0);
+    g.clearRect(0,0,W,H);
+    const [a,b] = this.view();
+    // ticks
+    const steps = [60,300,600,1800,3600,7200,10800,21600,43200,86400];
+    const step = steps.find(s => W / ((b-a)/s) >= 70) || 86400;
+    const cs = getComputedStyle(document.documentElement), C = k => cs.getPropertyValue(k).trim();
+    g.font = '10px "JetBrains Mono", ui-monospace, monospace'; g.textBaseline = 'top';
+    const off = new Date().getTimezoneOffset()*60;
+    let t0 = Math.ceil((a - off) / step) * step + off;
+    for(let t = t0; t < b; t += step){
+      const x = this.x(t, W);
+      const d = new Date(t*1000);
+      const midnight = d.getHours() === 0 && d.getMinutes() === 0;
+      g.fillStyle = midnight ? C('--tick2') : C('--tick');
+      g.fillRect(x, 0, 1, H);
+      g.fillStyle = midnight ? C('--tlbl2') : C('--tlbl');
+      g.fillText(midnight ? fmtDay(t) : `${pad2(d.getHours())}:${pad2(d.getMinutes())}`, x + 3, H - 13);
+    }
+    // recorded spans
+    g.fillStyle = C('--rec');
+    for(const [s,e] of this.spans){
+      if(e < a || s > b) continue;
+      const x1 = this.x(s, W), x2 = this.x(e, W);
+      g.fillRect(x1, 34, Math.max(1, x2 - x1), 12);
+    }
+    // events
+    for(const ev of this.events){
+      const e = ev.status === 'open' ? now() : ev.end_ts;
+      if(e < a || ev.start_ts > b) continue;
+      const x1 = this.x(ev.start_ts, W), x2 = this.x(e, W);
+      const ty = ev.types || [ev.type];
+      // Cats on the upper lane, people on the lower one; an event with both
+      // fills both lanes instead of needing a third colour.
+      for(const t of ty){
+        g.fillStyle = ev.feedback === 'false' ? C('--false') : (t === 'human' ? C('--human') : C('--cat'));
+        g.fillRect(x1, t === 'human' ? 19 : 6, Math.max(3, x2 - x1), 11);
+      }
+    }
+    // now and playhead
+    const xn = this.x(now(), W);
+    g.fillStyle = C('--accent'); g.fillRect(xn, 0, 1, H - 14);
+    const w = player.wall();
+    if(w && selected){
+      const xp = this.x(w, W);
+      g.fillStyle = C('--text'); g.fillRect(xp - 0.75, 0, 1.5, H - 14);
+      g.beginPath(); g.moveTo(xp - 5, 0); g.lineTo(xp + 5, 0); g.lineTo(xp, 6); g.fill();
+    }
+    if(this.following && !this.drag){
+      if(player.mode === 'live'){
+        if(Math.abs(this.end - (now() + this.span*0.05)) > this.span*0.02){ this.end = now() + this.span*0.05; this.fetch(); }
+      } else if(w && (w < a + this.span*0.03 || w > b - this.span*0.03)){
+        this.end = Math.min(now() + this.span*0.05, w + this.span*0.6); this.fetch();
+      }
+    }
+  },
+  eventAt(x, y, W){
+    let best = null;
+    for(const ev of this.events){
+      const e = ev.status === 'open' ? now() : ev.end_ts;
+      const x1 = this.x(ev.start_ts, W), x2 = Math.max(x1 + 3, this.x(e, W));
+      if(x >= x1 - 3 && x <= x2 + 3 && y < 32) best = ev;
+    }
+    return best;
+  },
+};
+(function(){
+  const cv = TL.cv, tip = $('#tltip');
+  cv.addEventListener('pointerdown', e=>{ cv.setPointerCapture(e.pointerId); TL.drag = {x: e.offsetX, end: TL.end, moved: false}; });
+  cv.addEventListener('pointermove', e=>{
+    const W = cv.clientWidth;
+    if(TL.drag){
+      const dx = e.offsetX - TL.drag.x;
+      if(Math.abs(dx) > 4) TL.drag.moved = true;
+      if(TL.drag.moved){ TL.end = Math.min(now() + TL.span*0.5, TL.drag.end - dx / W * TL.span); TL.following = false; TL.draw(); }
+      tip.style.display = 'none';
+      return;
+    }
+    const t = TL.t(e.offsetX, W);
+    const ev = TL.eventAt(e.offsetX, e.offsetY, W);
+    tip.textContent = ev ? `${(ev.types||[ev.type]).join(' + ')} · ${fmtClock(ev.start_ts)} · ${fmtDur((ev.status==='open'?now():ev.end_ts) - ev.start_ts)}` : fmtFull(t);
+    tip.style.left = (e.offsetX + 12) + 'px';
+    tip.style.display = 'block';
+  });
+  cv.addEventListener('pointerleave', ()=>{ tip.style.display = 'none'; });
+  cv.addEventListener('pointerup', e=>{
+    const d = TL.drag; TL.drag = null;
+    if(!d) return;
+    if(d.moved){ TL.fetch(); return; }
+    const W = cv.clientWidth;
+    const ev = TL.eventAt(e.offsetX, e.offsetY, W);
+    if(ev) return playEvent(ev);
+    player.seekWall(TL.t(e.offsetX, W));
+  });
+  cv.addEventListener('wheel', e=>{
+    e.preventDefault();
+    const W = cv.clientWidth, t = TL.t(e.offsetX, W);
+    const f = e.deltaY > 0 ? 1.25 : 0.8;
+    const span = Math.max(600, Math.min(8*86400, TL.span * f));
+    const frac = e.offsetX / W;
+    TL.end = Math.min(now() + span*0.5, t + (1 - frac) * span);
+    TL.span = span; TL.following = false;
+    document.querySelectorAll('#zoom button').forEach(b=>b.classList.remove('on'));
+    TL.draw(); TL.fetch();
+  }, {passive: false});
+  document.querySelectorAll('#zoom button').forEach(b=>b.onclick = ()=>{
+    document.querySelectorAll('#zoom button').forEach(x=>x.classList.toggle('on', x===b));
+    const w = player.wall() || now();
+    TL.span = +b.dataset.span;
+    TL.end = Math.min(now() + TL.span*0.05, w + TL.span/2);
+    if(player.mode === 'live'){ TL.end = now() + TL.span*0.05; TL.following = true; }
+    TL.draw(); TL.fetch();
+  });
+  window.addEventListener('resize', ()=>TL.draw());
+  document.fonts?.ready.then(()=>TL.draw());
+})();
+
+/* ------------------------------------------------------------ theme -- */
+const THEME = {
+  get(){ try{ return localStorage.getItem('theme') || 'auto'; }catch(e){ return 'auto'; } },
+  set(t){
+    try{ t === 'auto' ? localStorage.removeItem('theme') : localStorage.setItem('theme', t); }catch(e){}
+    this.apply(t);
+  },
+  apply(t){
+    if(t === 'auto') delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = t;
+    document.querySelectorAll('#theme button').forEach(b=>b.classList.toggle('on', b.dataset.t === t));
+    const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+    document.querySelector('meta[name=theme-color]').content = bg;
+    TL.draw();
+  },
+};
+document.querySelectorAll('#theme button').forEach(b=>b.onclick = ()=>THEME.set(b.dataset.t));
+window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', ()=>THEME.apply(THEME.get()));
+THEME.apply(THEME.get());
+
+/* ------------------------------------------------------ notifications -- */
+const N = {
+  items: new Map(), oldest: null, done: false, loading: false, filter: '', io: null, gen: 0,
+  reset(){
+    this.items.clear(); this.oldest = null; this.done = false; this.loading = false; this.gen++;
+    $('#nlist').innerHTML = selected ? '<div class="sentinel" id="nsent">Loading...</div>' : '<div class="empty">Select a camera.</div>';
+    if(this.io) this.io.disconnect();
+    if(!selected) return;
+    this.io = new IntersectionObserver(es=>{ if(es.some(x=>x.isIntersecting)) this.load(); }, {root: $('#nlist'), rootMargin: '300px'});
+    this.io.observe($('#nsent'));
+  },
+  query(extra){
+    const p = new URLSearchParams({limit: extra.limit || 40});
+    if(this.filter === 'cat' || this.filter === 'human') p.set('type', this.filter);
+    if(this.filter === 'unread') p.set('unread', '1');
+    if(extra.before) p.set('before_id', extra.before);
+    return `/api/cameras/${selected}/notifications?` + p;
+  },
+  async load(){
+    if(!selected || this.loading || this.done) return;
+    this.loading = true;
+    const gen = this.gen;
+    try{
+      const rows = await api(this.query({before: this.oldest}));
+      if(gen !== this.gen) return;
+      for(const n of rows) this.add(n, false);
+      if(rows.length) this.oldest = rows[rows.length-1].id;
+      if(rows.length < 40){ this.done = true; }
+      this.sentinel();
+      this.stats();
+    }catch(e){ const s = $('#nsent'); if(s) s.textContent = 'Could not load: ' + e.message; }
+    finally{ if(gen === this.gen) this.loading = false; }
+    // keep filling if the sentinel is still on screen
+    const s = $('#nsent');
+    if(s && !this.done && s.getBoundingClientRect().top < $('#nlist').getBoundingClientRect().bottom + 300) setTimeout(()=>this.load(), 50);
+  },
+  sentinel(){
+    let s = $('#nsent');
+    if(!s) return;
+    $('#nlist').appendChild(s);
+    s.textContent = this.done ? (this.items.size ? `End of list · ${this.items.size} shown` : 'No detections yet.') : 'Loading older...';
+  },
+  async poll(){
+    if(!selected || this.oldest === null) return;
+    const gen = this.gen;
+    try{
+      const rows = await api(this.query({limit: 25}));
+      if(gen !== this.gen) return;
+      for(const n of rows.reverse()) this.add(n, true);
+      this.stats();
+    }catch(e){}
+  },
+  async stats(){
+    try{
+      const s = await api(`/api/cameras/${selected}/notifications/stats`);
+      $('#ncount').textContent = `${s.total} · ${s.unread} unread`;
+    }catch(e){}
+  },
+  add(n, top){
+    const old = this.items.get(n.id);
+    const el = this.render(n);
+    if(old){ old.el.replaceWith(el); this.items.set(n.id, {n, el}); return; }
+    if(top){
+      const first = [...this.items.keys()].reduce((m,k)=>Math.max(m,k), 0);
+      if(n.id < first) return;
+      $('#nlist').prepend(el);
+    } else {
+      const s = $('#nsent');
+      const prev = [...this.items.values()].pop();
+      if(!prev || fmtDay(prev.n.start_ts) !== fmtDay(n.start_ts)){
+        const d = document.createElement('div'); d.className = 'daysep'; d.textContent = fmtDay(n.start_ts);
+        $('#nlist').insertBefore(d, s);
+      }
+      $('#nlist').insertBefore(el, s);
+    }
+    this.items.set(n.id, {n, el});
+  },
+  render(n){
+    const el = document.createElement('div');
+    const types = n.types && n.types.length ? n.types : [n.type];
+    el.className = 'nitem' + (n.is_read ? '' : ' unread') + (n.feedback === 'false' ? ' fa' : '');
+    el.dataset.id = n.id;
+    const end = n.status === 'open' ? now() : n.end_ts;
+    el.innerHTML = `
+      ${n.thumb_url ? `<img class="thumb" src="${n.thumb_url}" loading="lazy" alt="">` : '<div class="thumb"></div>'}
+      <div class="nmeta" title="Play this event">
+        <div class="badges">${types.map(t=>`<span class="badge ${t}">${t==='human'?'Person':t[0].toUpperCase()+t.slice(1)}</span>`).join('')}
+          ${n.status==='open'?'<span class="badge live">ongoing</span>':''}
+          ${n.feedback==='false'?'<span class="badge fa">false alarm</span>':''}
+          ${n.is_read?'':'<span class="badge new">new</span>'}</div>
+        <span class="ntime">${fmtClock(n.start_ts)} - ${n.status==='open'?'now':fmtClock(n.end_ts)}</span>
+        <span class="ndur">${fmtDur(end - n.start_ts)} · peak ${(n.peak*100).toFixed(0)}%${n.version>1?'':' · old detector'}</span>
+      </div>
+      <div class="nact">
+        <button data-fb="true" class="${n.feedback==='true'?'sel':''}" title="Correct detection" aria-label="Correct detection">${ICON.check}</button>
+        <button data-fb="false" class="${n.feedback==='false'?'sel':''}" title="False alarm: nothing there" aria-label="False alarm">${ICON.cross}</button>
+      </div>`;
+    el.querySelector('.nmeta').onclick = ()=>{ this.read(n, el); playEvent(n); };
+    const th = el.querySelector('img.thumb');
+    if(th) th.onclick = ()=>{
+      this.read(n, el);
+      $('#imgView').src = n.frame_url || n.thumb_url;
+      $('#imgTitle').textContent = `${types.join(' + ')} · ${fmtFull(n.start_ts)}`;
+      $('#imgPlay').onclick = ()=>{ imgDlg.close(); playEvent(n); };
+      $('#imgDlg').showModal();
+    };
+    el.querySelectorAll('[data-fb]').forEach(b=>b.onclick = async ()=>{
+      const label = n.feedback === b.dataset.fb ? null : b.dataset.fb;
+      try{
+        await api(`/api/notifications/${n.id}/feedback`, {method:'POST', body:{label}});
+        n.feedback = label; if(label) n.is_read = 1;
+        this.add(n, false);
+        if(label === 'false') toast('Marked as false alarm. Thanks, this goes into retraining.');
+        TL.fetch(true); this.stats();
+      }catch(e){ toast('Feedback: ' + e.message, true); }
+    });
+    return el;
+  },
+  async read(n, el){
+    if(n.is_read) return;
+    n.is_read = 1;
+    el.classList.remove('unread');
+    el.querySelector('.badge.new')?.remove();
+    try{ await api(`/api/notifications/${n.id}/read`, {method:'POST'}); }catch(e){}
+    this.stats(); refresh();
+  },
+  highlight(w){
+    if(!w || player.mode !== 'vod') return;
+    for(const {n, el} of this.items.values()){
+      const e = n.status === 'open' ? now() : n.end_ts;
+      el.classList.toggle('cur', w >= n.start_ts - 4 && w <= e + 4);
+    }
+  },
+};
+document.querySelectorAll('#filters .chip').forEach(b=>b.onclick = ()=>{
+  document.querySelectorAll('#filters .chip').forEach(x=>x.classList.toggle('on', x===b));
+  N.filter = b.dataset.f; N.reset(); N.load();
+});
+$('#readAll').onclick = async ()=>{
+  if(!selected) return;
+  try{
+    const r = await api(`/api/cameras/${selected}/notifications/read_all`, {method:'POST'});
+    toast(`Marked ${r.updated} as read`); N.reset(); N.load(); refresh();
+  }catch(e){ toast(e.message, true); }
+};
+
+/* -------------------------------------------------------- clip / files -- */
+const clipDlg = $('#clipDlg');
+function setClip(a, b){ $('#clipStart').value = localInput(a); $('#clipEnd').value = localInput(b); }
+$('#btnClip').onclick = ()=>{
+  if(!selected) return toast('Select a camera first', true);
+  const w = player.wall() || now();
+  setClip(w - 30, Math.min(now(), w + 30));
+  clipDlg.showModal();
+};
+$('#clipAround').onclick = ()=>{ const w = player.wall() || now(); setClip(w - 30, Math.min(now(), w + 30)); };
+$('#clip15').onclick = ()=>setClip(now() - 900, now());
+$('#clipEvent').onclick = ()=>{
+  const w = player.wall() || now();
+  const ev = TL.events.find(e=>w >= e.start_ts - 10 && w <= (e.status==='open'?now():e.end_ts) + 10);
+  if(!ev) return toast('No event at the playhead', true);
+  setClip(ev.start_ts - 5, Math.min(now(), (ev.status==='open'?now():ev.end_ts) + 5));
+};
+$('#clipGo').onclick = ()=>{
+  const a = fromInput($('#clipStart').value), b = fromInput($('#clipEnd').value);
+  if(!a || !b || b <= a) return toast('End must be after start', true);
+  if(b - a > 6*3600) return toast('Clips are limited to six hours', true);
+  window.location = `/api/cameras/${selected}/clip.mp4?start=${a}&end=${b}`;
+  clipDlg.close();
+};
+$('#btnFiles').onclick = async ()=>{
+  if(!selected) return toast('Select a camera first', true);
+  const box = $('#fileslist'); box.className = 'empty'; box.textContent = 'Loading...';
+  $('#filesDlg').showModal();
+  try{
+    const items = await api(`/api/cameras/${selected}/recordings`);
+    const total = items.reduce((a,b)=>a+b.size, 0);
+    $('#filesHint').textContent = `${items.length} files · ${fmtBytes(total)}`;
+    if(!items.length){ box.textContent = 'No recordings yet.'; return; }
+    box.className = '';
+    let html = '<table><thead><tr><th>Start</th><th>End</th><th>Size</th><th></th></tr></thead><tbody>';
+    for(const it of items.slice(0, 400)){
+      html += `<tr><td>${fmtFull(it.start_ts)}</td><td class="num">${fmtClock(it.end_ts)}</td><td class="num">${fmtBytes(it.size)}</td>
+        <td style="text-align:right;white-space:nowrap"><button data-play="${it.start_ts}">Play</button>
+        <a href="/api/cameras/${selected}/recordings/${encodeURIComponent(it.name)}"><button>Download</button></a></td></tr>`;
+    }
+    box.innerHTML = html + '</tbody></table>';
+    box.querySelectorAll('[data-play]').forEach(b=>b.onclick = ()=>{ $('#filesDlg').close(); player.playAt(+b.dataset.play + 1); });
+  }catch(e){ box.textContent = 'Could not load: ' + e.message; }
+};
+
+/* ------------------------------------------------------------ controls -- */
+async function ptz(dir){
+  if(!selected) return;
+  const ms = dir==='stop' ? 0 : +$('#ms').value;
+  try{ await api(`/api/cameras/${selected}/ptz`, {method:'POST', body:{direction:dir, ms}}); }
+  catch(e){ toast('PTZ: '+e.message, true); }
+}
+document.querySelectorAll('[data-dir]').forEach(b=>b.onclick=()=>ptz(b.dataset.dir));
+for(const [attr, path, key] of [['light','light','mode'], ['night','night','mode']]){
+  document.querySelectorAll(`[data-${attr}]`).forEach(b=>b.onclick=async()=>{
+    if(!selected) return;
+    try{ await api(`/api/cameras/${selected}/${path}`,{method:'POST',body:{[key]:b.dataset[attr]}}); toast(`${attr}: ${b.dataset[attr]}`); }
+    catch(e){ toast(attr + ': ' + e.message, true); }
+  });
+}
+document.querySelectorAll('[data-mic]').forEach(b=>b.onclick=async()=>{
+  if(!selected) return;
+  try{ await api(`/api/cameras/${selected}/mic`,{method:'POST',body:{on:b.dataset.mic==='1'}}); toast('Mic: '+(b.dataset.mic==='1'?'on':'off')); }
+  catch(e){ toast('Mic: '+e.message, true); }
+});
+$('#listen').onclick = ()=>{ if(selected) window.open(`/api/cameras/${selected}/audio.wav?seconds=10`, '_blank'); };
+$('#flipbtn').onclick = async()=>{
+  const c = cam(); if(!c) return;
+  try{
+    await api(`/api/cameras/${selected}`,{method:'PATCH',body:{flip: !c.flip}});
+    c.flip = !c.flip;
+    renderSelected();
+    toast('Picture ' + (c.flip ? 'flipped 180 degrees' : 'back to normal'));
+    refresh();
+  }catch(e){ toast('Flip: '+e.message, true); }
+};
+$('#snap').onclick = ()=>{ if(selected) window.open(`/api/cameras/${selected}/snapshot.jpg?t=${Date.now()}`, '_blank'); };
+$('#synctime').onclick = async()=>{
+  if(!selected) return;
+  try{ const r = await api(`/api/cameras/${selected}/sync_time`,{method:'POST'}); toast('Clock sent: '+r.server_time); }
+  catch(e){ toast('Clock: '+e.message, true); }
+};
+$('#del').onclick = async()=>{
+  const c = cam(); if(!c) return;
+  if(!confirm(`Remove "${c.name}" and delete its recordings?`)) return;
+  try{ await api(`/api/cameras/${selected}?purge=1`,{method:'DELETE'}); toast('Camera removed'); select(null); refresh(); }
+  catch(e){ toast('Remove: '+e.message, true); }
+};
+
+/* --------------------------------------------------------- add camera -- */
+const addDlg = $('#addDlg');
+let savedMap = {};
+function formEl(name){ return document.getElementById('addForm').elements[name]; }
+function updateSavedHint(){
+  const d = savedMap[(formEl('devid').value || '').trim()];
+  const hint = $('#savedhint');
+  if(d){
+    hint.textContent = `Saved device: ${d.name} (user ${d.user}). The password can be left blank.`;
+    if(!formEl('user').value) formEl('user').value = d.user || 'admin';
+    formEl('password').placeholder = 'using saved password';
+  } else { hint.textContent = ''; formEl('password').placeholder = 'leave blank if none'; }
+}
+function renderSaved(){
+  const box = $('#savedbox'), keys = Object.keys(savedMap);
+  if(!keys.length){ box.style.display='none'; box.innerHTML=''; return; }
+  box.style.display='flex'; box.innerHTML='';
+  for(const k of keys){
+    const d = savedMap[k];
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:center;gap:6px';
+    const label = document.createElement('span');
+    label.className = 'hint'; label.style.flex = '1';
+    label.textContent = `${d.name} · ID ${d.devid} · user ${d.user}`;
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = 'Forget';
+    b.onclick = async()=>{
+      try{ await api('/api/saved/'+d.devid,{method:'DELETE'}); await loadSaved(); toast('Forgot '+d.name); }
+      catch(e){ toast('Forget: '+e.message, true); }
+    };
+    row.append(label, b); box.appendChild(row);
+  }
+}
+async function loadSaved(){
+  try{ const arr = await api('/api/saved'); savedMap = {}; for(const d of arr) savedMap[String(d.devid)] = d; }
+  catch(e){ savedMap = {}; }
+  renderSaved(); updateSavedHint();
+}
+formEl('devid').addEventListener('input', updateSavedHint);
+function openAdd(){ $('#found').innerHTML=''; loadSaved(); addDlg.showModal(); }
+$('#disc').onclick = async()=>{
+  const box = $('#found'); box.innerHTML = 'Searching...';
+  try{
+    const devs = await api('/api/discover');
+    if(!devs.length){ box.innerHTML = '<span class="hint">No devices answered. Enter the details manually.</span>'; return; }
+    box.innerHTML = '';
+    for(const d of devs){
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = `${d.ip} · ID ${d.devid} · ${d.mac}`;
+      b.onclick = ()=>{
+        const f = document.getElementById('addForm');
+        f.elements['host'].value = d.ip; f.elements['devid'].value = d.devid;
+        if(!f.elements['name'].value) f.elements['name'].value = 'Camera ' + d.ip.split('.').pop();
+        f.elements['user'].value = '';
+        updateSavedHint();
+        box.querySelectorAll('button').forEach(x=>x.style.borderColor='');
+        b.style.borderColor = 'var(--accent)';
+      };
+      box.appendChild(b);
+    }
+  }catch(e){ box.innerHTML = '<span class="hint">Discovery failed: '+e.message+'</span>'; }
+};
+$('#addForm').onsubmit = async (ev)=>{
+  ev.preventDefault();
+  const f = ev.target.elements;
+  const body = {name:f['name'].value, host:f['host'].value, devid:f['devid'].value, user:f['user'].value,
+                password:f['password'].value, quality:+f['quality'].value, save:f['save'].checked};
+  $('#addBtn').disabled = true; $('#addBtn').textContent = 'Testing login...';
+  try{
+    const c = await api('/api/cameras',{method:'POST', body});
+    addDlg.close(); f.reset();
+    toast('Added ' + c.name);
+    await refresh(); select(c.id);
+  }catch(e){ toast(e.message, true); }
+  finally{ $('#addBtn').disabled = false; $('#addBtn').textContent = 'Add and start'; }
+};
+
+/* --------------------------------------------------------------- boot -- */
+setInterval(refresh, 5000);
+setInterval(()=>N.poll(), 5000);
+setInterval(()=>{ TL.fetch(true); }, 30000);
+setInterval(()=>{ if(player.mode === 'live') TL.draw(); }, 1000);
+(async ()=>{
+  await refresh();
+  let want = null;
+  try{ want = localStorage.getItem('cam'); }catch(e){}
+  const pick = state?.cameras.find(c=>c.id===want) || state?.cameras.find(c=>c.online) || state?.cameras[0];
+  if(pick) select(pick.id);
+})();
+</script>
+</body>
+</html>

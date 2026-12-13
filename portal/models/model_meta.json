@@ -1,0 +1,26 @@
+{
+  "model": "v2_yolo11n_640",
+  "imgsz": [
+    384,
+    640
+  ],
+  "frame_width": 960,
+  "frame_height": 540,
+  "classes": [
+    "cat",
+    "human"
+  ],
+  "thresholds": {
+    "cat": 0.25,
+    "human": 0.25
+  },
+  "confirm": {
+    "cat": 0.45,
+    "human": 0.35
+  },
+  "val": {
+    "mAP50": 0.9631,
+    "mAP50-95": 0.8046
+  },
+  "notes": "v2: trained on teacher-labelled stairway footage; whole-frame detection inside the event pipeline"
+}

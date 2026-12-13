@@ -1,0 +1,13 @@
+{
+  "model": "mobilenet_v3_large",
+  "size": 288,
+  "classes": ["cat", "human"],
+  "metric": "macro_f1",
+  "thresholds": {"cat": 0.05, "human": 0.05},
+  "confirm": {"cat": 0.912, "human": 0.636},
+  "val": {
+    "cat": {"recall": 0.892, "precision": 0.955, "f1": 0.9226},
+    "human": {"recall": 0.870, "precision": 0.924, "f1": 0.8960},
+    "none_specificity": 0.9326
+  }
+}

@@ -1,0 +1,12 @@
+Homeserver i5-4460 (AVX2, 4 cores), ORT 1.20.1 CPU, detector.Model.detect on a 960x540 frame
+incl. letterbox + in-graph NMS, prod portal running alongside. Median of 25 runs (ms).
+model                 1 thread   2 threads
+deployed model.onnx     150.5       85.9
+yolo11n 640x640         138.4       85.8
+yolo11n 384x640          80.5       48.6
+yolov8n 384x640          90.3       53.3
+yolo11n 448x800         121.4       74.9
+yolo11n 544x960         182.6      113.1
+yolo11s 384x640         209.4      122.8
+yolo11s 640x640         360.2      212.4
+yolo26n: not available in ultralytics 8.3.233 (no checkpoint)
